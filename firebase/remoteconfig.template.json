@@ -1,0 +1,64 @@
+{
+  "parameters": {
+    "cloud_model": {
+      "defaultValue": {
+        "value": "gemini-3.1-flash-lite"
+      },
+      "valueType": "STRING"
+    },
+    "batch_size": {
+      "defaultValue": {
+        "value": "5"
+      },
+      "valueType": "NUMBER"
+    },
+    "prefetch_margin_px": {
+      "defaultValue": {
+        "value": "2000"
+      },
+      "valueType": "NUMBER"
+    },
+    "max_post_chars": {
+      "defaultValue": {
+        "value": "400"
+      },
+      "valueType": "NUMBER"
+    },
+    "rule_refresh_days_spoiler": {
+      "defaultValue": {
+        "value": "3"
+      },
+      "valueType": "NUMBER"
+    },
+    "rule_refresh_days_other": {
+      "defaultValue": {
+        "value": "30"
+      },
+      "valueType": "NUMBER"
+    },
+    "classifier_prompt": {
+      "defaultValue": {
+        "value": "You filter social media posts for a user. For each post decide if ANY rule says to hide it.\nRules:\n{{#rules}}- [{{id}}] ({{type}}) {{text}}. Signals: {{summary}}. Hide like: {{hideExamples|first2}}. Keep like: {{showExamples|first2}}.\n{{/rules}}\nPosts:\n{{#posts}}<post id=\"{{id}}\">{{text}}</post>\n{{/posts}}\nReturn a JSON array, one item per post: {\"id\",\"hide\":true|false,\"ruleId\":string|null,\"reason\":\"<=8 words\"}.\nWhen unsure, hide=false."
+      },
+      "valueType": "STRING"
+    },
+    "compiler_prompt": {
+      "defaultValue": {
+        "value": "A user wants to filter their social feed with this rule: \"{{ruleText}}\".\nUse Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.\nReturn ONLY JSON:\n{\"type\":\"spoiler|topic|mood\",\"keywords\":[...<=30, lowercase],\"entities\":[...<=30],\n \"hideExamples\":[5 short realistic posts to hide],\"showExamples\":[5 similar posts to keep],\n \"summary\":\"one line\"}\nFor mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary."
+      },
+      "valueType": "STRING"
+    },
+    "fixer_prompt": {
+      "defaultValue": {
+        "value": "Rule: \"{{ruleText}}\". Current compiled rule: {{compiledJson}}.\nThese posts were classified wrongly: {{flaggedPosts}}.\nReturn an improved compiled rule in the same JSON shape."
+      },
+      "valueType": "STRING"
+    },
+    "site_selectors": {
+      "defaultValue": {
+        "value": "{\"x\":{\"post\":\"article[data-testid=\\\"tweet\\\"]\",\"text\":\"[data-testid=\\\"tweetText\\\"]\",\"idLink\":\"a[href*=\\\"/status/\\\"]\",\"author\":\"[data-testid=\\\"User-Name\\\"]\",\"image\":\"[data-testid=\\\"tweetPhoto\\\"] img[alt]\",\"card\":\"[data-testid=\\\"card.wrapper\\\"]\"},\"reddit\":{\"post\":\"shreddit-post\",\"titleAttr\":\"post-title\",\"authorAttr\":\"author\",\"body\":\"[slot=\\\"text-body\\\"]\"},\"youtube\":{\"post\":\"ytd-rich-item-renderer\",\"title\":\"#video-title, .yt-lockup-metadata-view-model__title, h3 a\",\"link\":\"a[href*=\\\"watch?v=\\\"], a[href*=\\\"/shorts/\\\"]\",\"author\":\"ytd-channel-name, .yt-content-metadata-view-model__metadata-row\"}}"
+      },
+      "valueType": "JSON"
+    }
+  }
+}

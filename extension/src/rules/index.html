@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FeedBouncer rules</title>
+    <link rel="stylesheet" href="../pages.css" />
+  </head>
+  <body>
+    <main>
+      <h1>FeedBouncer</h1>
+      <p id="status" class="muted">Loading…</p>
+      <p id="message" class="warn" role="status"></p>
+
+      <h2>New rule</h2>
+      <form id="add" class="card row">
+        <input id="rule-text" type="text" class="grow" placeholder="e.g. hide One Piece spoilers · hide rage bait" required maxlength="200" />
+        <button class="primary">Add rule</button>
+      </form>
+      <p class="muted">☁️ Only this rule text goes to the cloud (Gemini + Google Search), once, to compile it. Posts are always checked 🔒 on-device.</p>
+
+      <h2>Rules</h2>
+      <div id="rules"></div>
+
+      <section id="fixer" hidden>
+        <h2 id="fixer-title">Fix rule</h2>
+        <div class="card">
+          <p class="muted">Tick the posts this rule got wrong. Only the posts you tick are sent to the cloud, after you confirm.</p>
+          <div id="fixer-list"></div>
+          <p class="row"><button id="fixer-send" class="primary">Improve rule</button><button id="fixer-cancel">Cancel</button></p>
+        </div>
+      </section>
+
+      <h2>Sites</h2>
+      <div class="card row" id="sites"></div>
+
+      <h2>Hidden in the last 7 days</h2>
+      <div class="card" id="stats"></div>
+
+      <h2>More</h2>
+      <div class="card row">
+        <a href="../onboarding/index.html">Setup &amp; account</a>
+        <a href="../eval/index.html">Eval harness</a>
+        <button id="refresh-config">Refresh Remote Config</button>
+      </div>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

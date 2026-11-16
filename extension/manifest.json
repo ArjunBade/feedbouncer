@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "FeedBouncer",
+  "version": "0.1.0",
+  "description": "Natural-language feed filter. Rules are compiled once in the cloud; every post is classified on your device.",
+  "minimum_chrome_version": "138",
+  "permissions": ["storage", "offscreen"],
+  "host_permissions": ["https://x.com/*", "https://www.reddit.com/*", "https://www.youtube.com/*"],
+  "background": { "service_worker": "background/sw.js", "type": "module" },
+  "action": { "default_title": "FeedBouncer rules" },
+  "options_page": "rules/index.html",
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://www.reddit.com/*", "https://www.youtube.com/*"],
+      "js": ["content/index.js"],
+      "css": ["content/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

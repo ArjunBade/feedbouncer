@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to FeedBouncer</title>
+    <link rel="stylesheet" href="../pages.css" />
+  </head>
+  <body>
+    <main>
+      <h1>FeedBouncer</h1>
+      <p class="muted">Tell your feed what you don't want to see, in plain words.</p>
+
+      <h2>Your privacy, in three lines</h2>
+      <div class="card">
+        <p>🔒 Every post is checked <b>on this device</b> by Gemini Nano. Posts never leave your browser.</p>
+        <p>☁️ The cloud only sees the <b>rule text you type</b>, once per rule, to look up current facts.</p>
+        <p>🗒️ Nothing you read or hide is logged or stored on a server. Only your rules sync.</p>
+      </div>
+
+      <h2>1 · On-device AI</h2>
+      <div class="card">
+        <p id="model-status" class="muted">Checking…</p>
+        <progress id="model-progress" max="1" value="0" hidden></progress>
+        <p><button id="enable" class="primary">Enable on-device AI</button></p>
+        <p class="muted">Downloads Gemini Nano once (several GB, Chrome desktop only). Without it FeedBouncer still works in keyword-only mode.</p>
+      </div>
+
+      <h2>2 · Account (optional — syncs rules with the Android app)</h2>
+      <div class="card">
+        <p id="account-status" class="muted"></p>
+        <form id="auth" class="row">
+          <input id="email" type="email" placeholder="Email" autocomplete="username" required class="grow" />
+          <input id="password" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" minlength="6" required class="grow" />
+          <button class="primary" value="signIn">Sign in</button>
+          <button value="signUp">Create account</button>
+        </form>
+        <p><button id="sign-out" hidden>Sign out</button></p>
+      </div>
+
+      <h2>3 · Write your first rule</h2>
+      <div class="card"><a id="open-rules" href="../rules/index.html">Open the rule editor →</a></div>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

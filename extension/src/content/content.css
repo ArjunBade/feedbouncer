@@ -1,0 +1,28 @@
+.fb-hidden,
+.fb-pending {
+  position: relative !important;
+  isolation: isolate;
+}
+.fb-hidden::after,
+.fb-pending::after {
+  content: attr(data-fb-label);
+  position: absolute;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  white-space: pre-wrap;
+  font: 500 14px/1.5 system-ui, sans-serif;
+  color: #fff;
+  background: rgba(22, 24, 32, 0.78);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.fb-pending::after {
+  cursor: progress;
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FeedBouncer eval</title>
+    <link rel="stylesheet" href="../pages.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Eval harness</h1>
+      <p class="muted">Runs the labelled set in <code>eval/posts.jsonl</code> through the real pipeline: keyword prefilter, then the on-device classifier in batches. Everything stays on this device.</p>
+      <p><button id="run" class="primary">Run eval</button></p>
+      <p id="progress" class="muted"></p>
+      <div id="out"></div>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

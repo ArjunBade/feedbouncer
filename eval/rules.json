@@ -1,0 +1,40 @@
+[
+  {
+    "id": "spoiler-op", "text": "hide One Piece spoilers", "type": "spoiler", "enabled": true, "version": 1,
+    "compiled": {
+      "keywords": ["one piece spoilers", "one piece spoiler", "one piece chapter", "one piece leaks", "op spoilers", "onepiecespoilers"],
+      "entities": ["Elbaf", "Imu", "Gorosei", "Loki", "Joy Boy"],
+      "hideExamples": ["One Piece chapter leaks are out and that Elbaf reveal is insane", "can't believe what Imu just did in the new chapter"],
+      "showExamples": ["Starting One Piece from episode 1, wish me luck", "Best anime openings of all time, a thread"],
+      "summary": "Plot details, leaks and reactions about recent One Piece chapters and episodes."
+    }
+  },
+  {
+    "id": "topic-crypto", "text": "hide crypto", "type": "topic", "enabled": true, "version": 1,
+    "compiled": {
+      "keywords": ["crypto", "bitcoin", "btc", "ethereum", "eth", "altcoin", "altcoins", "memecoin", "memecoins", "nft", "nfts", "airdrop", "blockchain", "solana", "dogecoin", "hodl", "web3", "defi"],
+      "entities": ["Coinbase", "Binance", "Satoshi"],
+      "hideExamples": ["BTC about to break out, load your bags", "This memecoin did 40x in a week"],
+      "showExamples": ["The stock market closed flat today", "My bank finally raised savings rates"],
+      "summary": "Cryptocurrency prices, tokens, NFTs and trading talk."
+    }
+  },
+  {
+    "id": "mood-rage", "text": "hide rage bait", "type": "mood", "enabled": true, "version": 1,
+    "compiled": {
+      "keywords": [], "entities": [],
+      "hideExamples": ["People who put pineapple on pizza should be banned from society. Not joking.", "This generation is the laziest in history and nobody is allowed to say it"],
+      "showExamples": ["I disagree with the new transit plan, here is the budget breakdown", "Honestly disappointed by the finale, the pacing felt rushed"],
+      "summary": "Deliberately inflammatory, sweeping or insulting takes written to provoke angry replies."
+    }
+  },
+  {
+    "id": "mood-engage", "text": "hide engagement bait", "type": "mood", "enabled": true, "version": 1,
+    "compiled": {
+      "keywords": [], "entities": [],
+      "hideExamples": ["Like if you agree, repost if you REALLY agree", "Only 1% of people can solve this. Comment your answer"],
+      "showExamples": ["What book changed how you think? Looking for recommendations", "We just shipped dark mode, feedback welcome"],
+      "summary": "Posts that beg for likes, reposts, follows or comments instead of saying anything."
+    }
+  }
+]

@@ -1,0 +1,155 @@
+import type { ContentMsg, FeedConfig } from '../shared/messages';
+import type { Adapter, Post, SiteSelectors, Verdict } from '../shared/types';
+import { onReveal, paint } from './overlay';
+
+/** Finds posts, asks the engine about the ones near the viewport, and paints verdicts. */
+export class Watcher {
+  private config: FeedConfig | null = null;
+  private adapter: Adapter | null = null;
+  private io: IntersectionObserver | null = null;
+  private tracked = new Map<Element, Post>(); // element → post it currently shows (X recycles nodes)
+  private near = new Set<Element>(); // inside the prefetch margin
+  private verdicts = new Map<string, Verdict>(); // by Post.id
+  private revealed = new Set<string>(); // "Show anyway" clicked
+  private counted = new Set<string>();
+  private scanTimer: ReturnType<typeof setTimeout> | undefined;
+  private scrollTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private makeAdapter: (selectors: SiteSelectors) => Adapter,
+    private send: (msg: ContentMsg) => void,
+    private onHide: (ruleId: string) => void,
+  ) {
+    new MutationObserver(() => this.scheduleScan()).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.send({ type: 'pause' });
+      else this.request(this.near);
+    });
+    // Scrolling changes what is closest to the viewport: re-send pending posts with fresh priorities.
+    addEventListener(
+      'scroll',
+      () => {
+        this.scrollTimer ??= setTimeout(() => {
+          this.scrollTimer = undefined;
+          this.request(this.near);
+        }, 400);
+      },
+      { passive: true, capture: true },
+    );
+    onReveal((el) => {
+      const post = this.tracked.get(el);
+      if (post) this.revealed.add(post.id);
+      this.repaint(el);
+    });
+  }
+
+  /** New rules/selectors/tuning from the engine (or null when the engine is unreachable). */
+  setConfig(config: FeedConfig | null): void {
+    this.config = config;
+    this.verdicts.clear();
+    this.io?.disconnect();
+    this.io = null;
+    this.near.clear();
+    for (const el of this.tracked.keys()) paint(el, { kind: 'none' });
+    this.tracked.clear();
+    this.adapter = null;
+    if (!config?.enabled) return;
+    this.adapter = this.makeAdapter(config.selectors);
+    this.io = new IntersectionObserver((entries) => this.onIntersect(entries), {
+      rootMargin: `${config.prefetchMarginPx}px 0px`,
+    });
+    this.scan();
+  }
+
+  onVerdicts(verdicts: Verdict[]): void {
+    const ids = new Set<string>();
+    for (const v of verdicts) {
+      if (v.ruleVersions !== this.config?.ruleVersions) continue; // answer to an older rule set
+      if (this.verdicts.size > 5000) this.verdicts.clear();
+      this.verdicts.set(v.postId, v);
+      ids.add(v.postId);
+      if (v.hide && v.ruleId && v.source !== 'cache' && !this.counted.has(v.postId)) {
+        this.counted.add(v.postId);
+        this.onHide(v.ruleId);
+      }
+    }
+    for (const [el, post] of this.tracked) if (ids.has(post.id)) this.repaint(el);
+  }
+
+  private scheduleScan(): void {
+    this.scanTimer ??= setTimeout(() => {
+      this.scanTimer = undefined;
+      this.scan();
+    }, 150);
+  }
+
+  private scan(): void {
+    if (!this.adapter || !this.io) return;
+    for (const el of this.tracked.keys()) {
+      if (!el.isConnected) this.untrack(el);
+    }
+    const fresh: Element[] = [];
+    for (const el of this.adapter.findPosts(document)) {
+      const post = this.adapter.extract(el);
+      const prev = this.tracked.get(el);
+      if (!post) {
+        if (prev) this.untrack(el);
+        continue;
+      }
+      if (prev?.id === post.id) continue;
+      // New element, or a recycled element now showing a different post: always key by Post.id.
+      this.tracked.set(el, post);
+      if (!prev) this.io.observe(el);
+      this.repaint(el);
+      if (this.near.has(el)) fresh.push(el);
+    }
+    this.request(fresh);
+  }
+
+  private untrack(el: Element): void {
+    paint(el, { kind: 'none' });
+    this.tracked.delete(el);
+    this.near.delete(el);
+    this.io?.unobserve(el);
+  }
+
+  private onIntersect(entries: IntersectionObserverEntry[]): void {
+    const entered: Element[] = [];
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        this.near.add(entry.target);
+        entered.push(entry.target);
+      } else {
+        this.near.delete(entry.target);
+      }
+    }
+    this.request(entered);
+  }
+
+  /** Ask the engine about posts that have no verdict yet. Paused while the tab is hidden. */
+  private request(els: Iterable<Element>): void {
+    if (document.visibilityState === 'hidden') return;
+    const items: { post: Post; priority: number }[] = [];
+    for (const el of els) {
+      const post = this.tracked.get(el);
+      if (!post || this.verdicts.has(post.id)) continue;
+      const r = el.getBoundingClientRect();
+      // priority = px distance to the viewport (0 = on screen); the engine serves lowest first
+      const priority = r.bottom < 0 ? -r.bottom : r.top > innerHeight ? r.top - innerHeight : 0;
+      items.push({ post, priority });
+    }
+    if (items.length) this.send({ type: 'posts', items });
+  }
+
+  private repaint(el: Element): void {
+    const post = this.tracked.get(el);
+    const verdict = post && this.verdicts.get(post.id);
+    if (post && verdict?.hide && !this.revealed.has(post.id)) {
+      paint(el, { kind: 'hidden', reason: verdict.reason ?? 'Matches a rule' });
+    } else if (post && !verdict && this.config?.failClosed) {
+      paint(el, { kind: 'pending' }); // spoiler rules fail closed while the model decides
+    } else {
+      paint(el, { kind: 'none' }); // mood-only rules fail open
+    }
+  }
+}

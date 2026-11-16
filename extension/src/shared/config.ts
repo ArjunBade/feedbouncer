@@ -1,0 +1,49 @@
+import { CLASSIFIER_PROMPT, COMPILER_PROMPT, FIXER_PROMPT } from './prompts';
+import type { AllSelectors, Settings } from './types';
+
+/** Bundled selector defaults. Overridable from Remote Config key `site_selectors`. */
+export const DEFAULT_SELECTORS: AllSelectors = {
+  x: {
+    post: 'article[data-testid="tweet"]',
+    text: '[data-testid="tweetText"]',
+    idLink: 'a[href*="/status/"]',
+    author: '[data-testid="User-Name"]',
+    image: '[data-testid="tweetPhoto"] img[alt]',
+    card: '[data-testid="card.wrapper"]',
+  },
+  reddit: {
+    post: 'shreddit-post',
+    titleAttr: 'post-title',
+    authorAttr: 'author',
+    body: '[slot="text-body"]',
+  },
+  youtube: {
+    post: 'ytd-rich-item-renderer',
+    title: '#video-title, .yt-lockup-metadata-view-model__title, h3 a',
+    link: 'a[href*="watch?v="], a[href*="/shorts/"]',
+    author: 'ytd-channel-name, .yt-content-metadata-view-model__metadata-row',
+  },
+};
+
+/** Remote Config keys + in-app defaults (mirrors firebase/remoteconfig.template.json). */
+export const DEFAULTS = {
+  cloud_model: 'gemini-3.1-flash-lite',
+  batch_size: 5,
+  prefetch_margin_px: 2000,
+  max_post_chars: 400,
+  rule_refresh_days_spoiler: 3,
+  rule_refresh_days_other: 30,
+  classifier_prompt: CLASSIFIER_PROMPT,
+  compiler_prompt: COMPILER_PROMPT,
+  fixer_prompt: FIXER_PROMPT,
+  site_selectors: JSON.stringify(DEFAULT_SELECTORS),
+};
+export type Config = typeof DEFAULTS;
+
+export const DEFAULT_SETTINGS: Settings = {
+  enabledSites: ['x', 'reddit', 'youtube'],
+  sensitivity: 'balanced',
+};
+
+export const CACHE_CAP = 5000;
+export const RECENT_LOG_CAP = 200;
