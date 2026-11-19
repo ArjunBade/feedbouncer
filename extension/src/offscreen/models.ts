@@ -112,12 +112,23 @@ export async function classify(posts: Post[], rules: Rule[], cfg: Config, strict
 // ---- compiler (cloud + Google Search) --------------------------------------
 
 export async function compile(ruleText: string, cfg: Config) {
-  const model = getGenerativeModel(ai(), { model: cfg.cloud_model, tools: [{ googleSearch: {} }] });
-  const { response } = await model.generateContent(render(cfg.compiler_prompt, { ruleText }));
+  const prompt = render(cfg.compiler_prompt, { ruleText });
+  let response;
+  let grounded = true;
+  try {
+    const model = getGenerativeModel(ai(), { model: cfg.cloud_model, tools: [{ googleSearch: {} }] });
+    ({ response } = await model.generateContent(prompt));
+  } catch (e) {
+    // Search grounding has its own quota. If only that is exhausted, still compile the rule
+    // (without live facts) rather than failing; the rule is marked as not grounded.
+    if (!/429|quota/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    grounded = false;
+    ({ response } = await getGenerativeModel(ai(), { model: cfg.cloud_model }).generateContent(prompt));
+  }
   const { compiled, type } = parseCompiled(response.text());
   // Present only when the model actually searched. Must be rendered next to the compiled rule.
   const searchEntryPointHtml = response.candidates?.[0]?.groundingMetadata?.searchEntryPoint?.renderedContent;
-  return { compiled, type: type ?? 'topic', searchEntryPointHtml };
+  return { compiled, type: type ?? 'topic', searchEntryPointHtml, grounded };
 }
 
 // ---- fixer (PREFER_IN_CLOUD) -----------------------------------------------

@@ -302,7 +302,7 @@ async function saveRule(text: string, id?: string): Promise<void> {
   };
   try {
     const out = await compile(text, cfg);
-    Object.assign(rule, { type: out.type, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml });
+    Object.assign(rule, { type: out.type, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded });
   } catch (e) {
     // Keep the rule so the user doesn't lose it; they can add keywords by hand or retry.
     await putRule(rule);
@@ -320,7 +320,7 @@ async function refreshStaleRules(): Promise<void> {
       const days = rule.type === 'spoiler' ? cfg.rule_refresh_days_spoiler : cfg.rule_refresh_days_other;
       if (!rule.enabled || !rule.compiledAt || Date.now() - rule.compiledAt < days * DAY) continue;
       const out = await compile(rule.text, cfg);
-      await putRule({ ...rule, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, version: rule.version + 1 });
+      await putRule({ ...rule, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, version: rule.version + 1 });
     }
   } catch (e) {
     lastError = `Rule refresh: ${errText(e)}`;

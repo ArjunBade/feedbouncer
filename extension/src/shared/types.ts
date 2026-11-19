@@ -29,6 +29,7 @@ export interface Rule {
   compiled?: CompiledRule;
   compiledAt?: number;
   searchEntryPointHtml?: string;
+  grounded?: boolean; // false = compiled without Google Search (search quota exhausted)
 }
 
 export interface Verdict {

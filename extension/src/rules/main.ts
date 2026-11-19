@@ -107,6 +107,9 @@ function ruleCard(rule: Rule): HTMLElement {
       keywords,
       h('button', { onclick: () => void run({ op: 'patchRule', id: rule.id, patch: { keywords: keywords.value.split(',') } }) }, 'Save keywords'),
     ),
+    rule.grounded === false
+      ? h('p', { class: 'warn' }, 'Compiled without Google Search (search quota exhausted): no live facts. Recompile later.')
+      : null,
     rule.compiled?.entities.length ? h('p', { class: 'muted' }, `Also matches: ${rule.compiled.entities.join(' · ')}`) : null,
   );
 
