@@ -12,22 +12,42 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 12px 12px 44px;
   text-align: center;
   white-space: pre-wrap;
-  font: 500 14px/1.5 system-ui, sans-serif;
-  color: #fff;
-  background: rgba(22, 24, 32, 0.78);
+  font: 600 14px/1.45 Charter, 'Iowan Old Style', Georgia, serif;
+  color: #f4ede0;
+  background: rgba(20, 33, 61, 0.92);
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
-  border-radius: 12px;
+  border-radius: 10px;
   cursor: pointer;
+}
+.fb-hidden::before {
+  content: 'Show anyway';
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 2147483001;
+  pointer-events: none;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #ff6b5b;
+  color: #14213d;
+  font: 700 12px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
 }
 .fb-pending::after {
   cursor: progress;
+  padding-bottom: 12px;
 }
 /* Whole-page cover (blocked subreddit): fixed over the viewport instead of one post. */
 .fb-page.fb-hidden::after {
   position: fixed;
   border-radius: 0;
+}
+.fb-page.fb-hidden::before {
+  position: fixed;
+  bottom: 24px;
 }

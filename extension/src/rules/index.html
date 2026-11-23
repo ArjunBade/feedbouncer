@@ -7,17 +7,18 @@
     <link rel="stylesheet" href="../pages.css" />
   </head>
   <body>
+    <header class="mast"><div><i></i>FeedBouncer</div></header>
     <main>
-      <h1>FeedBouncer</h1>
+      <h1>Your rules</h1>
       <p id="status" class="muted">Loading…</p>
       <p id="message" class="warn" role="status"></p>
 
-      <h2>New rule</h2>
+      <h2>Add a rule</h2>
       <form id="add" class="card row">
         <input id="rule-text" type="text" class="grow" placeholder="e.g. hide One Piece spoilers · hide rage bait" required maxlength="200" />
         <button class="primary">Add rule</button>
       </form>
-      <p class="muted">☁️ Only this rule text goes to the cloud (Gemini + Google Search), once, to compile it. Posts are always checked 🔒 on-device.</p>
+      <p class="muted">Only the rule text goes to the cloud (Gemini with Google Search), once. Posts are always checked on this device.</p>
 
       <h2>Rules</h2>
       <div id="rules"></div>
@@ -34,14 +35,14 @@
       <h2>Sites</h2>
       <div class="card row" id="sites"></div>
 
-      <h2>Hidden in the last 7 days</h2>
+      <h2>Hidden this week</h2>
       <div class="card" id="stats"></div>
 
-      <h2>More</h2>
+      <h2>Other pages</h2>
       <div class="card row">
         <a href="../onboarding/index.html">Setup &amp; account</a>
-        <a href="../eval/index.html">Eval harness</a>
-        <button id="refresh-config">Refresh Remote Config</button>
+        <a href="../eval/index.html">Accuracy test</a>
+        <button id="refresh-config">Refresh settings</button>
       </div>
     </main>
     <script type="module" src="main.js"></script>

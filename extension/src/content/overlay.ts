@@ -7,9 +7,10 @@ export function paint(el: Element, cover: Cover): void {
   el.classList.toggle('fb-hidden', cover.kind === 'hidden');
   el.classList.toggle('fb-pending', cover.kind === 'pending');
   if (cover.kind === 'none') el.removeAttribute('data-fb-label');
-  else if (cover.kind === 'pending') el.setAttribute('data-fb-label', '🔒 Checking…');
-  // 🔒 = decided on this device (keyword match or Gemini Nano); the post never left the browser.
-  else el.setAttribute('data-fb-label', `🔒 Hidden on-device · ${cover.reason}\nShow anyway`);
+  else if (cover.kind === 'pending') el.setAttribute('data-fb-label', 'Checking on this device…');
+  // Decided on this device (keyword match or Gemini Nano); the post never left the browser.
+  // The coral "Show anyway" pill is drawn by content.css (::before).
+  else el.setAttribute('data-fb-label', `Hidden on this device\n${cover.reason}`);
 }
 
 /** "Show anyway": a click on a covered post reveals it instead of opening it. */

@@ -15,7 +15,7 @@ const promptApi = (globalThis as { LanguageModel?: PromptApi }).LanguageModel;
 async function showModelStatus(): Promise<void> {
   const availability = promptApi ? await promptApi.availability().catch(() => 'unavailable') : 'unavailable';
   const text: Record<string, string> = {
-    available: '✅ Gemini Nano is ready. Posts are classified on this device.',
+    available: 'Gemini Nano is ready. Posts are classified on this device.',
     downloadable: 'Gemini Nano is not downloaded yet.',
     downloading: 'Gemini Nano is downloading…',
     unavailable: 'This browser/device has no on-device model. FeedBouncer will run in keyword-only mode.',

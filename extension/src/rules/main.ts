@@ -29,9 +29,9 @@ async function run(req: Request, busyText = 'Working…'): Promise<void> {
 function render(): void {
   if (!state) return;
   $('status').textContent = [
-    state.status === 'on-device' ? '🔒 On-device AI active (Gemini Nano)' : '🔒 Keyword-only mode (no on-device model)',
+    state.status === 'on-device' ? 'On-device AI is on (Gemini Nano)' : 'Keyword-only mode: no on-device model',
     state.lastBatchMs !== null ? `last batch ${state.lastBatchMs} ms` : '',
-    state.configured ? `☁️ compiler: ${state.cloudModel}` : 'no Firebase config in this build',
+    state.configured ? `Rules compiled by ${state.cloudModel}` : 'No Firebase config in this build',
     state.user ? `signed in as ${state.user}` : 'not signed in — rules stay on this browser',
   ]
     .filter(Boolean)
