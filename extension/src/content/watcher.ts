@@ -11,6 +11,7 @@ export class Watcher {
   private near = new Set<Element>(); // inside the prefetch margin
   private verdicts = new Map<string, Verdict>(); // by Post.id
   private revealed = new Set<string>(); // "Show anyway" clicked
+  private revealedPages = new Set<string>(); // subreddit pages revealed
   private counted = new Set<string>();
   private scanTimer: ReturnType<typeof setTimeout> | undefined;
   private scrollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -37,6 +38,11 @@ export class Watcher {
       { passive: true, capture: true },
     );
     onReveal((el) => {
+      if (el === document.body) {
+        this.revealedPages.add(this.blockedSubreddit() ?? '');
+        this.paintPage();
+        return;
+      }
       const post = this.tracked.get(el);
       if (post) this.revealed.add(post.id);
       this.repaint(el);
@@ -53,6 +59,7 @@ export class Watcher {
     for (const el of this.tracked.keys()) paint(el, { kind: 'none' });
     this.tracked.clear();
     this.adapter = null;
+    this.paintPage();
     if (!config?.enabled) return;
     this.adapter = this.makeAdapter(config.selectors);
     this.io = new IntersectionObserver((entries) => this.onIntersect(entries), {
@@ -85,11 +92,14 @@ export class Watcher {
 
   private scan(): void {
     if (!this.adapter || !this.io) return;
+    this.paintPage(); // SPA navigation changes the path without a reload
     for (const el of this.tracked.keys()) {
       if (!el.isConnected) this.untrack(el);
     }
     const fresh: Element[] = [];
     for (const el of this.adapter.findPosts(document)) {
+      // Selectors can match nested wrappers (YouTube lockups inside grid items): cover the outer one only.
+      if (this.hasTrackedAncestor(el)) continue;
       const post = this.adapter.extract(el);
       const prev = this.tracked.get(el);
       if (!post) {
@@ -104,6 +114,24 @@ export class Watcher {
       if (this.near.has(el)) fresh.push(el);
     }
     this.request(fresh);
+  }
+
+  /** Name of the blocked subreddit if the current page is /r/<name>..., else null. */
+  private blockedSubreddit(): string | null {
+    const name = location.pathname.match(/^\/r\/([^/]+)/i)?.[1]?.toLowerCase();
+    return name && this.config?.enabled && this.config.blockedSubreddits?.includes(name) ? name : null;
+  }
+
+  private paintPage(): void {
+    const name = this.blockedSubreddit();
+    const cover = name && !this.revealedPages.has(name) ? { kind: 'hidden' as const, reason: `r/${name}` } : { kind: 'none' as const };
+    paint(document.body, cover);
+    document.body.classList.toggle('fb-page', cover.kind === 'hidden');
+  }
+
+  private hasTrackedAncestor(el: Element): boolean {
+    for (let p = el.parentElement; p; p = p.parentElement) if (this.tracked.has(p)) return true;
+    return false;
   }
 
   private untrack(el: Element): void {

@@ -16,6 +16,7 @@ export const COMPILER_PROMPT = `A user wants to filter their social feed with th
 Use Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.
 Return ONLY JSON:
 {"type":"spoiler|topic|mood","keywords":[...<=30, lowercase],"entities":[...<=30],
+ "subreddits":[<=10 lowercase names without r/, ONLY communities dedicated to this topic, never broad ones],
  "hideExamples":[5 short realistic posts to hide],"showExamples":[5 similar posts to keep],
  "summary":"one line"}
 For mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary.`;
@@ -68,6 +69,7 @@ export function parseCompiled(text: string): { compiled: CompiledRule; type?: Ru
   const compiled: CompiledRule = {
     keywords: strings(raw.keywords, 30).map((k) => k.toLowerCase()),
     entities: strings(raw.entities, 30),
+    subreddits: strings(raw.subreddits, 10).map((s) => s.toLowerCase().replace(/^\/?r\//, '')),
     hideExamples: strings(raw.hideExamples, 5),
     showExamples: strings(raw.showExamples, 5),
     summary: typeof raw.summary === 'string' ? raw.summary.trim().slice(0, 240) : '',

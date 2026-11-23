@@ -8,6 +8,7 @@ export interface Post {
   text: string;
   linkTitle?: string;
   alt?: string;
+  subreddit?: string; // reddit only, lowercase, no "r/"
 }
 
 export type RuleType = 'spoiler' | 'topic' | 'mood';
@@ -15,6 +16,7 @@ export type RuleType = 'spoiler' | 'topic' | 'mood';
 export interface CompiledRule {
   keywords: string[]; // lowercase, matched as whole words/phrases
   entities: string[]; // names, titles, chapter/episode markers
+  subreddits?: string[]; // lowercase, no "r/": every post in these is hidden
   hideExamples: string[];
   showExamples: string[];
   summary: string; // one line, shown to user
@@ -29,7 +31,8 @@ export interface Rule {
   compiled?: CompiledRule;
   compiledAt?: number;
   searchEntryPointHtml?: string;
-  grounded?: boolean; // false = compiled without Google Search (search quota exhausted)
+  grounded?: boolean; // false = compiled without Google Search results
+  groundingNote?: string; // why: the search error, or "model didn't search"
 }
 
 export interface Verdict {

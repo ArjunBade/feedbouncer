@@ -115,20 +115,27 @@ export async function compile(ruleText: string, cfg: Config) {
   const prompt = render(cfg.compiler_prompt, { ruleText });
   let response;
   let grounded = true;
+  let groundingNote: string | undefined;
   try {
     const model = getGenerativeModel(ai(), { model: cfg.cloud_model, tools: [{ googleSearch: {} }] });
     ({ response } = await model.generateContent(prompt));
   } catch (e) {
     // Search grounding has its own quota. If only that is exhausted, still compile the rule
     // (without live facts) rather than failing; the rule is marked as not grounded.
-    if (!/429|quota/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!/429|quota|RESOURCE_EXHAUSTED|exceeded/i.test(msg)) throw e;
     grounded = false;
+    groundingNote = `Search failed: ${msg.slice(0, 200)}`; // keep the real cause visible
     ({ response } = await getGenerativeModel(ai(), { model: cfg.cloud_model }).generateContent(prompt));
   }
   const { compiled, type } = parseCompiled(response.text());
   // Present only when the model actually searched. Must be rendered next to the compiled rule.
   const searchEntryPointHtml = response.candidates?.[0]?.groundingMetadata?.searchEntryPoint?.renderedContent;
-  return { compiled, type: type ?? 'topic', searchEntryPointHtml, grounded };
+  if (grounded && !searchEntryPointHtml) {
+    grounded = false;
+    groundingNote = 'The model answered without using Google Search.';
+  }
+  return { compiled, type: type ?? 'topic', searchEntryPointHtml, grounded, groundingNote };
 }
 
 // ---- fixer (PREFER_IN_CLOUD) -----------------------------------------------

@@ -8,6 +8,7 @@ export const create = (sel: SiteSelectors): Adapter => ({
     const title = el.getAttribute(sel.titleAttr) ?? '';
     if (!id || !title) return null;
     const body = text(all(el, sel.body)[0]);
-    return { id, site: 'reddit', author: el.getAttribute(sel.authorAttr) ?? '', text: body ? `${title}\n${body}` : title };
+    const subreddit = el.getAttribute(sel.subredditAttr)?.replace(/^r\//i, '').toLowerCase() || undefined;
+    return { id, site: 'reddit', author: el.getAttribute(sel.authorAttr) ?? '', text: body ? `${title}\n${body}` : title, subreddit };
   },
 });

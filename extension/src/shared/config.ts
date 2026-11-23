@@ -15,11 +15,12 @@ export const DEFAULT_SELECTORS: AllSelectors = {
     post: 'shreddit-post',
     titleAttr: 'post-title',
     authorAttr: 'author',
+    subredditAttr: 'subreddit-prefixed-name',
     body: '[slot="text-body"]',
   },
   youtube: {
-    post: 'ytd-rich-item-renderer',
-    title: '#video-title, .yt-lockup-metadata-view-model__title, h3 a',
+    post: 'ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, yt-lockup-view-model, ytd-grid-video-renderer, ytd-reel-item-renderer, ytm-shorts-lockup-view-model',
+    title: '#video-title, .yt-lockup-metadata-view-model__title, .shortsLockupViewModelHostMetadataTitle, h3 a',
     link: 'a[href*="watch?v="], a[href*="/shorts/"]',
     author: 'ytd-channel-name, .yt-content-metadata-view-model__metadata-row',
   },
@@ -27,7 +28,7 @@ export const DEFAULT_SELECTORS: AllSelectors = {
 
 /** Remote Config keys + in-app defaults (mirrors firebase/remoteconfig.template.json). */
 export const DEFAULTS = {
-  cloud_model: 'gemini-3.1-flash-lite',
+  cloud_model: 'gemini-3.5-flash-lite',
   batch_size: 5,
   prefetch_margin_px: 2000,
   max_post_chars: 400,

@@ -26,3 +26,8 @@
 .fb-pending::after {
   cursor: progress;
 }
+/* Whole-page cover (blocked subreddit): fixed over the viewport instead of one post. */
+.fb-page.fb-hidden::after {
+  position: fixed;
+  border-radius: 0;
+}

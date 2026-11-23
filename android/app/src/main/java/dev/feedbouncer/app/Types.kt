@@ -9,6 +9,7 @@ data class Post(
     val text: String,
     val linkTitle: String? = null,
     val alt: String? = null,
+    val subreddit: String? = null, // reddit only, lowercase, no "r/"
 )
 
 data class CompiledRule(
@@ -17,6 +18,7 @@ data class CompiledRule(
     val hideExamples: List<String> = emptyList(),
     val showExamples: List<String> = emptyList(),
     val summary: String = "",
+    val subreddits: List<String> = emptyList(), // lowercase, no "r/": every post in these is hidden
 )
 
 data class Rule(
@@ -36,6 +38,7 @@ data class Rule(
             put("compiled", mapOf(
                 "keywords" to it.keywords, "entities" to it.entities,
                 "hideExamples" to it.hideExamples, "showExamples" to it.showExamples, "summary" to it.summary,
+                "subreddits" to it.subreddits,
             ))
         }
         compiledAt?.let { put("compiledAt", it) }
@@ -55,7 +58,7 @@ data class Rule(
                 version = (m["version"] as? Number)?.toInt() ?: 1,
                 compiled = c?.let {
                     CompiledRule(strings(it["keywords"]), strings(it["entities"]), strings(it["hideExamples"]),
-                        strings(it["showExamples"]), it["summary"] as? String ?: "")
+                        strings(it["showExamples"]), it["summary"] as? String ?: "", strings(it["subreddits"]))
                 },
                 compiledAt = (m["compiledAt"] as? Number)?.toLong(),
                 searchEntryPointHtml = m["searchEntryPointHtml"] as? String,

@@ -26,10 +26,14 @@ fun hasTerm(text: String, term: String): Boolean {
 
 fun prefilter(post: Post, rules: List<Rule>): Prefilter {
     val text = norm(listOf(post.text, post.linkTitle.orEmpty(), post.alt.orEmpty()).joinToString(" "))
+    val sub = post.subreddit?.lowercase()
     var needsModel = false
     for (rule in rules) {
         if (!rule.enabled) continue
         if (rule.type == "mood") needsModel = true
+        if (sub != null && rule.compiled?.subreddits?.any { it.lowercase() == sub } == true) {
+            return Prefilter.Hide(rule.id, "Matches: r/$sub")
+        }
         val terms = rule.compiled?.let { it.keywords + it.entities } ?: emptyList()
         for (raw in terms) {
             if (hasTerm(text, norm(raw))) return Prefilter.Hide(rule.id, "Matches: $raw")

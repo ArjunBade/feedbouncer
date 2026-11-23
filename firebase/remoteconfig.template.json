@@ -44,7 +44,7 @@
     },
     "compiler_prompt": {
       "defaultValue": {
-        "value": "A user wants to filter their social feed with this rule: \"{{ruleText}}\".\nUse Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.\nReturn ONLY JSON:\n{\"type\":\"spoiler|topic|mood\",\"keywords\":[...<=30, lowercase],\"entities\":[...<=30],\n \"hideExamples\":[5 short realistic posts to hide],\"showExamples\":[5 similar posts to keep],\n \"summary\":\"one line\"}\nFor mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary."
+        "value": "A user wants to filter their social feed with this rule: \"{{ruleText}}\".\nUse Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.\nReturn ONLY JSON:\n{\"type\":\"spoiler|topic|mood\",\"keywords\":[...<=30, lowercase],\"entities\":[...<=30],\n \"subreddits\":[<=10 lowercase names without r/, ONLY communities dedicated to this topic, never broad ones],\n \"hideExamples\":[5 short realistic posts to hide],\"showExamples\":[5 similar posts to keep],\n \"summary\":\"one line\"}\nFor mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary."
       },
       "valueType": "STRING"
     },
@@ -56,7 +56,7 @@
     },
     "site_selectors": {
       "defaultValue": {
-        "value": "{\"x\":{\"post\":\"article[data-testid=\\\"tweet\\\"]\",\"text\":\"[data-testid=\\\"tweetText\\\"]\",\"idLink\":\"a[href*=\\\"/status/\\\"]\",\"author\":\"[data-testid=\\\"User-Name\\\"]\",\"image\":\"[data-testid=\\\"tweetPhoto\\\"] img[alt]\",\"card\":\"[data-testid=\\\"card.wrapper\\\"]\"},\"reddit\":{\"post\":\"shreddit-post\",\"titleAttr\":\"post-title\",\"authorAttr\":\"author\",\"body\":\"[slot=\\\"text-body\\\"]\"},\"youtube\":{\"post\":\"ytd-rich-item-renderer\",\"title\":\"#video-title, .yt-lockup-metadata-view-model__title, h3 a\",\"link\":\"a[href*=\\\"watch?v=\\\"], a[href*=\\\"/shorts/\\\"]\",\"author\":\"ytd-channel-name, .yt-content-metadata-view-model__metadata-row\"}}"
+        "value": "{\"x\":{\"post\":\"article[data-testid=\\\"tweet\\\"]\",\"text\":\"[data-testid=\\\"tweetText\\\"]\",\"idLink\":\"a[href*=\\\"/status/\\\"]\",\"author\":\"[data-testid=\\\"User-Name\\\"]\",\"image\":\"[data-testid=\\\"tweetPhoto\\\"] img[alt]\",\"card\":\"[data-testid=\\\"card.wrapper\\\"]\"},\"reddit\":{\"post\":\"shreddit-post\",\"titleAttr\":\"post-title\",\"authorAttr\":\"author\",\"body\":\"[slot=\\\"text-body\\\"]\",\"subredditAttr\":\"subreddit-prefixed-name\"},\"youtube\":{\"post\":\"ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, yt-lockup-view-model, ytd-grid-video-renderer, ytd-reel-item-renderer, ytm-shorts-lockup-view-model\",\"title\":\"#video-title, .yt-lockup-metadata-view-model__title, .shortsLockupViewModelHostMetadataTitle, h3 a\",\"link\":\"a[href*=\\\"watch?v=\\\"], a[href*=\\\"/shorts/\\\"]\",\"author\":\"ytd-channel-name, .yt-content-metadata-view-model__metadata-row\"}}"
       },
       "valueType": "JSON"
     }

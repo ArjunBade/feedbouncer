@@ -20,7 +20,10 @@ class PrefilterTest {
                 r.getString("id") to Rule(
                     id = r.getString("id"), text = r.getString("text"), type = r.getString("type"),
                     enabled = r.getBoolean("enabled"), version = r.getInt("version"),
-                    compiled = CompiledRule(c.getJSONArray("keywords").strings(), c.getJSONArray("entities").strings()),
+                    compiled = CompiledRule(
+                        keywords = c.getJSONArray("keywords").strings(), entities = c.getJSONArray("entities").strings(),
+                        subreddits = c.optJSONArray("subreddits")?.strings() ?: emptyList(),
+                    ),
                 )
             }
         }
@@ -29,7 +32,8 @@ class PrefilterTest {
             val case = cases.getJSONObject(i)
             val p = case.getJSONObject("post")
             val post = Post("p", "android-notif", "", p.optString("text"),
-                p.optString("linkTitle").ifEmpty { null }, p.optString("alt").ifEmpty { null })
+                p.optString("linkTitle").ifEmpty { null }, p.optString("alt").ifEmpty { null },
+                p.optString("subreddit").ifEmpty { null })
             val rules = case.getJSONArray("rules").strings().map { allRules.getValue(it) }
             val expect = case.getJSONObject("expect")
             val expected = when (expect.getString("decision")) {

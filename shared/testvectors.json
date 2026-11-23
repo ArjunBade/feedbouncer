@@ -8,6 +8,11 @@
       "compiled": { "keywords": [], "entities": [], "hideExamples": [], "showExamples": [], "summary": "Inflammatory takes" } },
     { "id": "r4", "text": "hide politics", "type": "topic", "enabled": false, "version": 1,
       "compiled": { "keywords": ["election"], "entities": [], "hideExamples": [], "showExamples": [], "summary": "" } }
+    ,
+    { "id": "r5", "text": "hide One Piece subs", "type": "topic", "enabled": true, "version": 1,
+      "compiled": { "keywords": [], "entities": [], "subreddits": ["onepiece", "onepiecespoilers"], "hideExamples": [], "showExamples": [], "summary": "" } },
+    { "id": "r6", "text": "disabled sub rule", "type": "topic", "enabled": false, "version": 1,
+      "compiled": { "keywords": [], "entities": [], "subreddits": ["gaming"], "hideExamples": [], "showExamples": [], "summary": "" } }
   ],
   "cases": [
     { "name": "keyword phrase hit", "rules": ["r1", "r2"], "post": { "text": "No One Piece spoilers please" },
@@ -45,6 +50,14 @@
     { "name": "no rules → show", "rules": [], "post": { "text": "anything" },
       "expect": { "decision": "show" } },
     { "name": "non-latin neighbours are word characters", "rules": ["r2"], "post": { "text": "éth and ethé" },
+      "expect": { "decision": "show" } },
+    { "name": "subreddit hit hides the whole post", "rules": ["r5"], "post": { "text": "totally unrelated", "subreddit": "onepiece" },
+      "expect": { "decision": "hide", "ruleId": "r5", "reason": "Matches: r/onepiece" } },
+    { "name": "subreddit miss", "rules": ["r5"], "post": { "text": "totally unrelated", "subreddit": "cooking" },
+      "expect": { "decision": "show" } },
+    { "name": "subreddit match is case-insensitive", "rules": ["r5"], "post": { "text": "x", "subreddit": "OnePieceSpoilers" },
+      "expect": { "decision": "hide", "ruleId": "r5", "reason": "Matches: r/onepiecespoilers" } },
+    { "name": "disabled subreddit rule is ignored", "rules": ["r6"], "post": { "text": "x", "subreddit": "gaming" },
       "expect": { "decision": "show" } }
   ]
 }

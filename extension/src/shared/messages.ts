@@ -16,6 +16,7 @@ export interface FeedConfig {
   prefetchMarginPx: number;
   failClosed: boolean; // cover posts while the model is deciding (spoiler rules)
   ruleVersions: string;
+  blockedSubreddits?: string[]; // reddit: cover the whole /r/<name> page
 }
 export type EngineMsg = FeedConfig | { type: 'verdicts'; verdicts: Verdict[] };
 

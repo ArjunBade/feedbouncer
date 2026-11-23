@@ -82,6 +82,7 @@ function feedConfig(site: WebSite): FeedConfig {
     prefetchMarginPx: cfg.prefetch_margin_px,
     failClosed: usesModel && active.some((r) => r.type === 'spoiler'),
     ruleVersions: ruleVersions(rules),
+    blockedSubreddits: site === 'reddit' ? [...new Set(active.flatMap((r) => r.compiled?.subreddits ?? []))] : undefined,
   };
 }
 
@@ -302,7 +303,7 @@ async function saveRule(text: string, id?: string): Promise<void> {
   };
   try {
     const out = await compile(text, cfg);
-    Object.assign(rule, { type: out.type, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded });
+    Object.assign(rule, { type: out.type, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, groundingNote: out.groundingNote });
   } catch (e) {
     // Keep the rule so the user doesn't lose it; they can add keywords by hand or retry.
     await putRule(rule);
@@ -320,7 +321,7 @@ async function refreshStaleRules(): Promise<void> {
       const days = rule.type === 'spoiler' ? cfg.rule_refresh_days_spoiler : cfg.rule_refresh_days_other;
       if (!rule.enabled || !rule.compiledAt || Date.now() - rule.compiledAt < days * DAY) continue;
       const out = await compile(rule.text, cfg);
-      await putRule({ ...rule, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, version: rule.version + 1 });
+      await putRule({ ...rule, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, groundingNote: out.groundingNote, version: rule.version + 1 });
     }
   } catch (e) {
     lastError = `Rule refresh: ${errText(e)}`;
