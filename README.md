@@ -6,9 +6,6 @@ The cloud learns each rule once; Gemini Nano on your device checks every post, s
 
 Built for Google #BuildHybridAI 2026 with **Firebase AI Logic** (platform: Web / Chrome).
 
-- **Demo video:** _add the YouTube link here_
-- **License:** [Apache-2.0](LICENSE)
-
 ## Why it's useful
 
 - **Mute words don't work for spoilers.** Spoilers rarely use the words you'd mute, and they change every week.
