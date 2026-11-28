@@ -1,5 +1,5 @@
-export type Site = 'x' | 'reddit' | 'youtube' | 'android-notif';
-export type WebSite = Exclude<Site, 'android-notif'>;
+export type Site = 'x' | 'reddit' | 'youtube';
+export type WebSite = Site;
 
 export interface Post {
   id: string;
@@ -14,8 +14,9 @@ export interface Post {
 export type RuleType = 'spoiler' | 'topic' | 'mood';
 
 export interface CompiledRule {
-  keywords: string[]; // lowercase, matched as whole words/phrases
-  entities: string[]; // names, titles, chapter/episode markers
+  keywords: string[]; // lowercase, matched as whole words/phrases; one hit hides the post
+  entities: string[]; // names, titles, chapter/episode markers; one hit hides the post
+  contextWords?: string[]; // lowercase; generic or ambiguous ("leak", "ending", "doomsday"): hide only when 2 different ones appear
   subreddits?: string[]; // lowercase, no "r/": every post in these is hidden
   hideExamples: string[];
   showExamples: string[];
@@ -31,8 +32,10 @@ export interface Rule {
   compiled?: CompiledRule;
   compiledAt?: number;
   searchEntryPointHtml?: string;
-  grounded?: boolean; // false = compiled without Google Search results
-  groundingNote?: string; // why: the search error, or "model didn't search"
+  grounded?: boolean; // true = compiled with Google Search results
+  sourcePages?: string[]; // fallback when Search is unavailable: pages read with URL context
+  groundingNote?: string; // why there are no Search results (shown on hover only)
+  edited?: boolean; // keywords changed by hand or by the Rule Fixer: auto-refresh merges instead of replacing
 }
 
 export interface Verdict {

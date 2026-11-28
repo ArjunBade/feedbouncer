@@ -13,6 +13,9 @@
       "compiled": { "keywords": [], "entities": [], "subreddits": ["onepiece", "onepiecespoilers"], "hideExamples": [], "showExamples": [], "summary": "" } },
     { "id": "r6", "text": "disabled sub rule", "type": "topic", "enabled": false, "version": 1,
       "compiled": { "keywords": [], "entities": [], "subreddits": ["gaming"], "hideExamples": [], "showExamples": [], "summary": "" } }
+    ,
+    { "id": "r7", "text": "hide marvel doomsday spoilers", "type": "spoiler", "enabled": true, "version": 1,
+      "compiled": { "keywords": ["avengers doomsday"], "entities": ["Doctor Doom"], "contextWords": ["doomsday", "marvel", "leak", "ending", "post credits"], "hideExamples": [], "showExamples": [], "summary": "" } }
   ],
   "cases": [
     { "name": "keyword phrase hit", "rules": ["r1", "r2"], "post": { "text": "No One Piece spoilers please" },
@@ -58,6 +61,16 @@
     { "name": "subreddit match is case-insensitive", "rules": ["r5"], "post": { "text": "x", "subreddit": "OnePieceSpoilers" },
       "expect": { "decision": "hide", "ruleId": "r5", "reason": "Matches: r/onepiecespoilers" } },
     { "name": "disabled subreddit rule is ignored", "rules": ["r6"], "post": { "text": "x", "subreddit": "gaming" },
-      "expect": { "decision": "show" } }
+      "expect": { "decision": "show" } },
+    { "name": "punctuation inside a title still matches", "rules": ["r7"], "post": { "text": "Avengers: Doomsday trailer is out" },
+      "expect": { "decision": "hide", "ruleId": "r7", "reason": "Matches: avengers doomsday" } },
+    { "name": "one context word alone does not hide", "rules": ["r7"], "post": { "text": "The doomsday clock moved again" },
+      "expect": { "decision": "show" } },
+    { "name": "two generic context words alone do not hide", "rules": ["r7"], "post": { "text": "Huge leak about the ending of Severance" },
+      "expect": { "decision": "show" } },
+    { "name": "topic context word plus generic word hides", "rules": ["r7"], "post": { "text": "Doomsday ending leak is wild" },
+      "expect": { "decision": "hide", "ruleId": "r7", "reason": "Matches: doomsday + leak" } },
+    { "name": "hyphenated context phrase matches", "rules": ["r7"], "post": { "text": "That Marvel post-credits scene though" },
+      "expect": { "decision": "hide", "ruleId": "r7", "reason": "Matches: marvel + post credits" } }
   ]
 }

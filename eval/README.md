@@ -8,4 +8,4 @@ so the harness runs without a cloud call.
 collected from real feeds. Before quoting an accuracy number, replace/extend them with ~150 posts
 collected by humans from real feeds (text only), labelled per rule.
 
-Run it: build the extension, open the rule editor → "Eval harness" → Run.
+Run it: build the extension, open the rule editor → "Accuracy test" → Run.

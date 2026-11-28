@@ -51,7 +51,23 @@ export class Watcher {
 
   /** New rules/selectors/tuning from the engine (or null when the engine is unreachable). */
   setConfig(config: FeedConfig | null): void {
+    const prev = this.config;
     this.config = config;
+    const samePage =
+      this.io &&
+      prev?.enabled &&
+      config?.enabled &&
+      prev.prefetchMarginPx === config.prefetchMarginPx &&
+      JSON.stringify(prev.selectors) === JSON.stringify(config.selectors);
+    if (samePage) {
+      // Rules/settings changed but the page setup didn't: keep covers in place while posts are
+      // re-decided (repaint() leaves a stale cover until the new verdict), so nothing flashes.
+      if (prev.ruleVersions !== config.ruleVersions) this.verdicts.clear();
+      for (const el of this.tracked.keys()) this.repaint(el);
+      this.paintPage();
+      this.request(this.near); // the engine dropped its queue: re-send what is still undecided
+      return;
+    }
     this.verdicts.clear();
     this.io?.disconnect();
     this.io = null;
@@ -174,6 +190,8 @@ export class Watcher {
     const verdict = post && this.verdicts.get(post.id);
     if (post && verdict?.hide && !this.revealed.has(post.id)) {
       paint(el, { kind: 'hidden', reason: verdict.reason ?? 'Matches a rule' });
+    } else if (post && !verdict && el.classList.contains('fb-hidden')) {
+      // Being re-decided (rules changed, or X recycled the node): keep the cover until the verdict.
     } else if (post && !verdict && this.config?.failClosed) {
       paint(el, { kind: 'pending' }); // spoiler rules fail closed while the model decides
     } else {

@@ -44,7 +44,7 @@
     },
     "compiler_prompt": {
       "defaultValue": {
-        "value": "A user wants to filter their social feed with this rule: \"{{ruleText}}\".\nUse Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.\nReturn ONLY JSON:\n{\"type\":\"spoiler|topic|mood\",\"keywords\":[...<=30, lowercase],\"entities\":[...<=30],\n \"subreddits\":[<=10 lowercase names without r/, ONLY communities dedicated to this topic, never broad ones],\n \"hideExamples\":[5 short realistic posts to hide],\"showExamples\":[5 similar posts to keep],\n \"summary\":\"one line\"}\nFor mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary."
+        "value": "A user wants to filter their social feed with this rule: \"{{ruleText}}\".\nUse Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.\nReturn ONLY JSON:\n{\"type\":\"spoiler|topic|mood\",\n \"keywords\":[<=30 lowercase terms that on their own clearly mean this topic: full titles, unique names, chapter/episode markers],\n \"entities\":[<=30 unique names of people, characters, places, titles that only appear in posts about this topic],\n \"contextWords\":[<=30 lowercase words that are too generic or ambiguous on their own (e.g. leak, ending, dies, cameo, post credits, a short title like doomsday, a franchise like marvel); a post is hidden only when two of them appear together],\n \"subreddits\":[<=10 lowercase names without r/, ONLY communities dedicated to this topic, never broad ones],\n \"hideExamples\":[5 short realistic posts to hide],\"showExamples\":[5 similar posts to keep],\n \"summary\":\"one line\",\n \"sources\":[<=3 public https URLs most likely to list the latest facts, e.g. the topic's wiki or Wikipedia pages; [] for mood rules]}\nNever put generic words (leak, spoiler, death, ending, plot, reveal, cameo, trailer) or words with other common meanings in keywords or entities: they would hide unrelated posts. Use contextWords for them.\nFor mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary."
       },
       "valueType": "STRING"
     },
@@ -56,9 +56,16 @@
     },
     "site_selectors": {
       "defaultValue": {
-        "value": "{\"x\":{\"post\":\"article[data-testid=\\\"tweet\\\"]\",\"text\":\"[data-testid=\\\"tweetText\\\"]\",\"idLink\":\"a[href*=\\\"/status/\\\"]\",\"author\":\"[data-testid=\\\"User-Name\\\"]\",\"image\":\"[data-testid=\\\"tweetPhoto\\\"] img[alt]\",\"card\":\"[data-testid=\\\"card.wrapper\\\"]\"},\"reddit\":{\"post\":\"shreddit-post\",\"titleAttr\":\"post-title\",\"authorAttr\":\"author\",\"body\":\"[slot=\\\"text-body\\\"]\",\"subredditAttr\":\"subreddit-prefixed-name\"},\"youtube\":{\"post\":\"ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, yt-lockup-view-model, ytd-grid-video-renderer, ytd-reel-item-renderer, ytm-shorts-lockup-view-model\",\"title\":\"#video-title, .yt-lockup-metadata-view-model__title, .shortsLockupViewModelHostMetadataTitle, h3 a\",\"link\":\"a[href*=\\\"watch?v=\\\"], a[href*=\\\"/shorts/\\\"]\",\"author\":\"ytd-channel-name, .yt-content-metadata-view-model__metadata-row\"}}"
+        "value": "{\"v\":2,\"x\":{\"post\":\"article[data-testid=\\\"tweet\\\"]\",\"text\":\"[data-testid=\\\"tweetText\\\"]\",\"idLink\":\"a[href*=\\\"/status/\\\"]\",\"author\":\"[data-testid=\\\"User-Name\\\"]\",\"image\":\"[data-testid=\\\"tweetPhoto\\\"] img[alt]\",\"card\":\"[data-testid=\\\"card.wrapper\\\"]\"},\"reddit\":{\"post\":\"shreddit-post\",\"titleAttr\":\"post-title\",\"authorAttr\":\"author\",\"subredditAttr\":\"subreddit-prefixed-name\",\"body\":\"[slot=\\\"text-body\\\"]\"},\"youtube\":{\"post\":\"ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, yt-lockup-view-model, ytd-grid-video-renderer, ytd-reel-item-renderer, ytm-shorts-lockup-view-model\",\"title\":\"#video-title, .yt-lockup-metadata-view-model__title, .shortsLockupViewModelHostMetadataTitle, h3 a\",\"link\":\"a[href*=\\\"watch?v=\\\"], a[href*=\\\"/shorts/\\\"]\",\"author\":\"ytd-channel-name, .yt-content-metadata-view-model__metadata-row\"}}"
       },
       "valueType": "JSON"
+    },
+    "sources_prompt": {
+      "defaultValue": {
+        "value": "A user filters their social feed with this rule: \"{{ruleText}}\".\nA first draft of the filter, written from memory, is: {{compiledJson}}\nRead these pages for current facts (latest chapters/episodes, new names, recent events):\n{{urls}}\nUpdate the draft with what the pages say: keep terms that are still right and add new ones.\nReturn ONLY JSON in the same shape as the draft."
+      },
+      "valueType": "STRING",
+      "description": "URL-context fallback: reads source pages to update a rule drafted from memory (used when Google Search is over quota)."
     }
   }
 }

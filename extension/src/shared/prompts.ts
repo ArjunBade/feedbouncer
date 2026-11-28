@@ -1,3 +1,4 @@
+import { isGeneric } from './prefilter.ts';
 import type { CompiledRule, RuleType } from './types';
 
 // Default prompts. The same keys live in Remote Config so they can be tuned live.
@@ -15,11 +16,23 @@ When unsure, hide=false.`;
 export const COMPILER_PROMPT = `A user wants to filter their social feed with this rule: "{{ruleText}}".
 Use Google Search for current facts (latest chapters/episodes, new names, recent events) when relevant.
 Return ONLY JSON:
-{"type":"spoiler|topic|mood","keywords":[...<=30, lowercase],"entities":[...<=30],
+{"type":"spoiler|topic|mood",
+ "keywords":[<=30 lowercase terms that on their own clearly mean this topic: full titles, unique names, chapter/episode markers],
+ "entities":[<=30 unique names of people, characters, places, titles that only appear in posts about this topic],
+ "contextWords":[<=30 lowercase words that are too generic or ambiguous on their own (e.g. leak, ending, dies, cameo, post credits, a short title like doomsday, a franchise like marvel); a post is hidden only when two of them appear together],
  "subreddits":[<=10 lowercase names without r/, ONLY communities dedicated to this topic, never broad ones],
  "hideExamples":[5 short realistic posts to hide],"showExamples":[5 similar posts to keep],
- "summary":"one line"}
+ "summary":"one line",
+ "sources":[<=3 public https URLs most likely to list the latest facts, e.g. the topic's wiki or Wikipedia pages; [] for mood rules]}
+Never put generic words (leak, spoiler, death, ending, plot, reveal, cameo, trailer) or words with other common meanings in keywords or entities: they would hide unrelated posts. Use contextWords for them.
 For mood rules (e.g. rage bait) keywords may be empty; describe the pattern in summary.`;
+
+export const SOURCES_PROMPT = `A user filters their social feed with this rule: "{{ruleText}}".
+A first draft of the filter, written from memory, is: {{compiledJson}}
+Read these pages for current facts (latest chapters/episodes, new names, recent events):
+{{urls}}
+Update the draft with what the pages say: keep terms that are still right and add new ones.
+Return ONLY JSON in the same shape as the draft.`;
 
 export const FIXER_PROMPT = `Rule: "{{ruleText}}". Current compiled rule: {{compiledJson}}.
 These posts were classified wrongly: {{flaggedPosts}}.
@@ -61,14 +74,20 @@ function strings(v: unknown, cap: number): string[] {
 }
 
 /** Validate model JSON into a CompiledRule. Grounded calls can't use responseSchema, so we parse text. */
-export function parseCompiled(text: string): { compiled: CompiledRule; type?: RuleType } {
+export function parseCompiled(text: string): { compiled: CompiledRule; type?: RuleType; sources: string[] } {
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start === -1 || end <= start) throw new Error('Compiler returned no JSON');
   const raw = JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
+  const keywords = strings(raw.keywords, 30).map((k) => k.toLowerCase());
+  const entities = strings(raw.entities, 30);
+  const given = strings(raw.contextWords, 30).map((w) => w.toLowerCase());
+  const demoted = [...keywords, ...entities].filter(isGeneric).map((w) => w.toLowerCase());
+  const contextWords = [...new Set([...given, ...demoted])].slice(0, 40);
   const compiled: CompiledRule = {
-    keywords: strings(raw.keywords, 30).map((k) => k.toLowerCase()),
-    entities: strings(raw.entities, 30),
+    keywords: keywords.filter((k) => !isGeneric(k)),
+    entities: entities.filter((e) => !isGeneric(e)),
+    contextWords,
     subreddits: strings(raw.subreddits, 10).map((s) => s.toLowerCase().replace(/^\/?r\//, '')),
     hideExamples: strings(raw.hideExamples, 5),
     showExamples: strings(raw.showExamples, 5),
@@ -78,5 +97,5 @@ export function parseCompiled(text: string): { compiled: CompiledRule; type?: Ru
     throw new Error('Compiler returned an empty rule');
   }
   const type = RULE_TYPES.find((t) => t === raw.type);
-  return { compiled, type };
+  return { compiled, type, sources: strings(raw.sources, 5) };
 }

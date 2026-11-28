@@ -9,7 +9,7 @@ import {
   type User,
 } from 'firebase/auth/web-extension';
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { DEFAULT_SELECTORS, DEFAULT_SETTINGS, DEFAULTS, RECENT_LOG_CAP, type Config } from '../shared/config';
+import { DEFAULT_SELECTORS, DEFAULT_SETTINGS, DEFAULTS, RECENT_LOG_CAP, SELECTORS_VERSION, type Config } from '../shared/config';
 import {
   FEED_PORT,
   type ContentMsg,
@@ -24,6 +24,7 @@ import { prefilter } from '../shared/prefilter';
 import {
   ruleVersions,
   type AllSelectors,
+  type CompiledRule,
   type EngineStatus,
   type Post,
   type Rule,
@@ -60,12 +61,15 @@ function applyConfig(): void {
   cfg = readConfig();
   selectors = DEFAULT_SELECTORS;
   try {
-    const remote = JSON.parse(cfg.site_selectors) as Partial<AllSelectors>;
-    selectors = {
-      x: { ...DEFAULT_SELECTORS.x, ...remote.x },
-      reddit: { ...DEFAULT_SELECTORS.reddit, ...remote.reddit },
-      youtube: { ...DEFAULT_SELECTORS.youtube, ...remote.youtube },
-    };
+    const remote = JSON.parse(cfg.site_selectors) as Partial<AllSelectors> & { v?: number };
+    // Older than this build's selectors (e.g. a stale template in the console) → keep the bundled ones.
+    if ((remote.v ?? 0) >= SELECTORS_VERSION) {
+      selectors = {
+        x: { ...DEFAULT_SELECTORS.x, ...remote.x },
+        reddit: { ...DEFAULT_SELECTORS.reddit, ...remote.reddit },
+        youtube: { ...DEFAULT_SELECTORS.youtube, ...remote.youtube },
+      };
+    }
   } catch {
     // bad JSON in Remote Config → keep bundled defaults
   }
@@ -126,23 +130,32 @@ async function probeModel(): Promise<void> {
 // ---- persistence: Firestore when signed in, IndexedDB otherwise ------------
 
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T; // Firestore rejects undefined
+
+/**
+ * Firestore resolves a write only once the server confirms it. Offline the write is queued and
+ * applied locally right away (the snapshot listener sees it), so don't keep the UI waiting.
+ */
+function synced(write: Promise<void>): Promise<void> {
+  write.catch((e) => (lastError = `Firestore: ${errText(e)}`));
+  return Promise.race([write, new Promise<void>((resolve) => setTimeout(resolve, 3000))]);
+}
 const rulesCol = (uid: string) => collection(fb!.db, 'users', uid, 'rules');
 const settingsDoc = (uid: string) => doc(fb!.db, 'users', uid, 'settings', 'main');
 
 async function putRule(rule: Rule): Promise<void> {
-  if (user) return setDoc(doc(rulesCol(user.uid), rule.id), plain(rule));
+  if (user) return synced(setDoc(doc(rulesCol(user.uid), rule.id), plain(rule)));
   setRules([...rules.filter((r) => r.id !== rule.id), rule]);
   await kvSet('localRules', rules);
 }
 
 async function removeRule(id: string): Promise<void> {
-  if (user) return deleteDoc(doc(rulesCol(user.uid), id));
+  if (user) return synced(deleteDoc(doc(rulesCol(user.uid), id)));
   setRules(rules.filter((r) => r.id !== id));
   await kvSet('localRules', rules);
 }
 
 async function putSettings(next: Settings): Promise<void> {
-  if (user) return setDoc(settingsDoc(user.uid), plain(next));
+  if (user) return synced(setDoc(settingsDoc(user.uid), plain(next)));
   settings = next;
   broadcastConfig();
   await kvSet('localSettings', next);
@@ -192,6 +205,16 @@ async function onUser(next: User | null): Promise<void> {
 
 // ---- classification pipeline: cache → prefilter → on-device model ----------
 
+/** Short stable hash (djb2) so a prompt edit in Remote Config gives a new cache key. */
+function hash(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (h * 33) ^ s.charCodeAt(i);
+  return (h >>> 0).toString(36);
+}
+
+/** Cache key part: everything that changes what the model would answer for a post. */
+const verdictTag = (rv: string) => `${rv}|${settings.sensitivity}|${hash(cfg.classifier_prompt)}`;
+
 function remember(post: Post, verdict: Verdict): void {
   recent.push({ post: { ...post, text: post.text.slice(0, cfg.max_post_chars) }, verdict });
   if (recent.length > RECENT_LOG_CAP) recent.shift();
@@ -199,9 +222,10 @@ function remember(post: Post, verdict: Verdict): void {
 
 function handlePosts(port: chrome.runtime.Port, owner: number, items: { post: Post; priority: number }[]): void {
   const rv = ruleVersions(rules);
+  const tag = verdictTag(rv);
   const verdicts: Verdict[] = [];
   for (const { post, priority } of items) {
-    const cached = cacheGet(cacheKey(post.id, rv));
+    const cached = cacheGet(cacheKey(post.id, tag));
     if (cached) {
       verdicts.push({ ...cached, source: 'cache' });
       continue;
@@ -224,11 +248,12 @@ function handlePosts(port: chrome.runtime.Port, owner: number, items: { post: Po
 
 async function runBatch(jobs: Job[]): Promise<void> {
   const rv = ruleVersions(rules);
+  const tag = verdictTag(rv);
   const active = rules.filter((r) => r.enabled);
   // A scroll can re-queue a post whose batch was already in flight: answer those from cache.
-  const done = jobs.filter((j) => cacheGet(cacheKey(j.post.id, rv)));
+  const done = jobs.filter((j) => cacheGet(cacheKey(j.post.id, tag)));
   for (const [port, { id }] of ports) {
-    const verdicts = done.filter((j) => j.owner === id).map((j): Verdict => ({ ...cacheGet(cacheKey(j.post.id, rv))!, source: 'cache' }));
+    const verdicts = done.filter((j) => j.owner === id).map((j): Verdict => ({ ...cacheGet(cacheKey(j.post.id, tag))!, source: 'cache' }));
     if (verdicts.length) send(port, { type: 'verdicts', verdicts });
   }
   jobs = jobs.filter((j) => !done.includes(j));
@@ -251,7 +276,7 @@ async function runBatch(jobs: Job[]): Promise<void> {
     // Missing/invalid model answer → show the post (never block the feed on errors); not cached.
     const verdict: Verdict = { postId: job.post.id, hide: r?.hide ?? false, ruleId: r?.ruleId, reason: r?.reason, source: 'on-device', ruleVersions: rv };
     if (r) {
-      cacheSet(cacheKey(job.post.id, rv), verdict);
+      cacheSet(cacheKey(job.post.id, tag), verdict);
       remember(job.post, verdict);
     }
     byOwner.set(job.owner, [...(byOwner.get(job.owner) ?? []), verdict]);
@@ -294,22 +319,29 @@ function findRule(id: string): Rule {
 
 async function saveRule(text: string, id?: string): Promise<void> {
   const prev = id ? findRule(id) : undefined;
-  const rule: Rule = {
-    id: prev?.id ?? `r${Date.now().toString(36)}`,
-    text,
-    type: prev?.type ?? 'topic',
-    enabled: prev?.enabled ?? true,
-    version: (prev?.version ?? 0) + 1,
-  };
+  // Editing keeps everything (including the last good compile) until a new compile succeeds.
+  const rule: Rule = prev
+    ? { ...prev, text, version: prev.version + 1 }
+    : { id: `r${Date.now().toString(36)}`, text, type: 'topic', enabled: true, version: 1 };
   try {
     const out = await compile(text, cfg);
-    Object.assign(rule, { type: out.type, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, groundingNote: out.groundingNote });
+    Object.assign(rule, { type: out.type, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, sourcePages: out.sourcePages, groundingNote: out.groundingNote, edited: false });
   } catch (e) {
     // Keep the rule so the user doesn't lose it; they can add keywords by hand or retry.
     await putRule(rule);
-    throw new Error(`Saved, but cloud compile failed: ${errText(e)}`);
+    const kept = prev?.compiled ? ' The previous keywords are still active.' : '';
+    throw new Error(`Saved, but cloud compile failed: ${errText(e)}.${kept}`);
   }
   await putRule(rule);
+}
+
+/**
+ * Refresh of a rule the user (or the Rule Fixer) edited: keep their keywords, examples and summary,
+ * and only add what is new (names, subreddits) from the fresh compile.
+ */
+function mergeCompiled(kept: CompiledRule, fresh: CompiledRule): CompiledRule {
+  const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])];
+  return { ...kept, entities: union(kept.entities, fresh.entities), subreddits: union(kept.subreddits, fresh.subreddits) };
 }
 
 let refreshing = false;
@@ -319,9 +351,11 @@ async function refreshStaleRules(): Promise<void> {
   try {
     for (const rule of rules) {
       const days = rule.type === 'spoiler' ? cfg.rule_refresh_days_spoiler : cfg.rule_refresh_days_other;
-      if (!rule.enabled || !rule.compiledAt || Date.now() - rule.compiledAt < days * DAY) continue;
+      // Never-compiled rules (cloud was down when saved) are retried; the rest refresh when stale.
+      if (!rule.enabled || (rule.compiledAt && Date.now() - rule.compiledAt < days * DAY)) continue;
       const out = await compile(rule.text, cfg);
-      await putRule({ ...rule, compiled: out.compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, groundingNote: out.groundingNote, version: rule.version + 1 });
+      const compiled = rule.edited && rule.compiled ? mergeCompiled(rule.compiled, out.compiled) : out.compiled;
+      await putRule({ ...rule, compiled, compiledAt: Date.now(), searchEntryPointHtml: out.searchEntryPointHtml, grounded: out.grounded, sourcePages: out.sourcePages, groundingNote: out.groundingNote, version: rule.version + 1 });
     }
   } catch (e) {
     lastError = `Rule refresh: ${errText(e)}`;
@@ -363,11 +397,15 @@ async function handle(req: Request): Promise<unknown> {
     case 'patchRule': {
       const rule = findRule(req.id);
       const next: Rule = { ...rule, version: rule.version + 1 };
+      if (req.patch.keywords || req.patch.contextWords) next.edited = true;
       if (req.patch.enabled !== undefined) next.enabled = req.patch.enabled;
       if (req.patch.type) next.type = req.patch.type;
-      if (req.patch.keywords) {
+      const clean = (list: string[], cap: number) => [...new Set(list.map((k) => k.trim().toLowerCase()).filter(Boolean))].slice(0, cap);
+      if (req.patch.keywords || req.patch.contextWords) {
         const base = rule.compiled ?? { keywords: [], entities: [], hideExamples: [], showExamples: [], summary: '' };
-        next.compiled = { ...base, keywords: req.patch.keywords.map((k) => k.trim().toLowerCase()).filter(Boolean).slice(0, 30) };
+        next.compiled = { ...base };
+        if (req.patch.keywords) next.compiled.keywords = clean(req.patch.keywords, 30);
+        if (req.patch.contextWords) next.compiled.contextWords = clean(req.patch.contextWords, 40);
       }
       await putRule(next);
       break;
@@ -381,7 +419,7 @@ async function handle(req: Request): Promise<unknown> {
     case 'fixRule': {
       const rule = findRule(req.id);
       const compiled = await fix(rule, req.flagged, cfg);
-      await putRule({ ...rule, compiled, compiledAt: Date.now(), version: rule.version + 1 });
+      await putRule({ ...rule, compiled, compiledAt: Date.now(), version: rule.version + 1, edited: true });
       break;
     }
     case 'evalBatch': {

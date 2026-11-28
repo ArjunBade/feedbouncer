@@ -9,7 +9,7 @@ export function paint(el: Element, cover: Cover): void {
   if (cover.kind === 'none') el.removeAttribute('data-fb-label');
   else if (cover.kind === 'pending') el.setAttribute('data-fb-label', 'Checking on this device…');
   // Decided on this device (keyword match or Gemini Nano); the post never left the browser.
-  // The coral "Show anyway" pill is drawn by content.css (::before).
+  // The brass "Show anyway" pill is drawn by content.css (::before).
   else el.setAttribute('data-fb-label', `Hidden on this device\n${cover.reason}`);
 }
 

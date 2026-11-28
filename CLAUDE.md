@@ -2,13 +2,17 @@
 
 Entry for Google #BuildHybridAI 2026 (Devpost). Deadline: Dec 1 2026 (confirm on Devpost). We submit Nov 30.
 
-FeedBouncer = natural-language feed filter. User writes rules ("hide One Piece spoilers", "hide rage bait"). Cloud Gemini + Google Search compiles each rule once; on-device Gemini Nano classifies every post locally. Chrome extension (X, Reddit, YouTube) + Android companion that filters push notifications with the same rules.
+FeedBouncer = natural-language feed filter. User writes rules ("hide One Piece spoilers", "hide rage bait"). Cloud Gemini + Google Search compiles each rule once; on-device Gemini Nano classifies every post locally. Chrome extension (X, Reddit, YouTube).
+
+**Scope change (Nov 25 2026): the Android companion was dropped; the project is web-only.** Sections below that mention Android are history; ignore them.
 
 Core idea to preserve everywhere: **cloud = knowledge (once per rule), device = volume (every post).**
 
 ---
 
 ## 0. How to work (read first)
+
+- **Resuming? Read `memory.md` first** — current progress, open issues and next steps.
 
 - Work milestone by milestone (section 11). After **M0**, STOP and report gate results before writing feature code.
 - **Never trust memory for API names.** Before using any Firebase / Chrome API, check the installed typings (`node_modules/firebase/**/*.d.ts`, Android SDK sources) or official docs. Docs:
@@ -66,7 +70,6 @@ feedbouncer/
       onboarding/ index.html  main.ts
       rules/ index.html  main.ts          # rule editor (options page)
       eval/ index.html  main.ts           # eval harness page
-  android/                                 # Kotlin + Jetpack Compose
   firebase/
     firebase.json  firestore.rules  remoteconfig.template.json
   eval/
@@ -191,16 +194,7 @@ service cloud.firestore {
 
 **Auth** — email/password on both platforms (same account syncs rules).
 
-## 8. Android companion (`android/`)
-
-Kotlin + Jetpack Compose. Package `dev.feedbouncer.app` (change if needed). minSdk = whatever firebase-ai-ondevice requires.
-
-- `NotificationBouncerService : NotificationListenerService` — for packages from settings (defaults: X `com.twitter.android`, Reddit `com.reddit.frontpage`, YouTube `com.google.android.youtube`; verify package names). Extract title+text → Post(site='android-notif', id=sbn.key). Prefilter (Kotlin port, must pass `shared/testvectors.json`) → keyword hit: `cancelNotification(sbn.key)` immediately. `model` → on-device classifier (`ONLY_ON_DEVICE`) → cancel if hide. Log locally (Room or DataStore): time, app, ruleId, reason — NOT text.
-- `RuleRepository` — Firestore listener on `users/{uid}/rules`; same Rule shape.
-- `Models` — classifier `ONLY_ON_DEVICE`; compiler cloud with `Tool.googleSearch()`; fixer `PREFER_IN_CLOUD`. Cloud model name from Remote Config `cloud_model`.
-- App Check debug provider (`DebugAppCheckProviderFactory`).
-- Screens: Onboarding (sign-in, grant notification access deep link, on-device model status), Rules (list/edit; render searchEntryPoint HTML in a WebView), Bounced log.
-- Known limit (document in README): a notification may flash/sound before a model-based cancel; keyword hits are near-instant.
+## 8. Android companion — removed (web-only scope)
 
 ## 9. Eval harness
 

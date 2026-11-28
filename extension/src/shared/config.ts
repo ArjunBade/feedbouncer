@@ -1,5 +1,11 @@
-import { CLASSIFIER_PROMPT, COMPILER_PROMPT, FIXER_PROMPT } from './prompts';
+import { CLASSIFIER_PROMPT, COMPILER_PROMPT, FIXER_PROMPT, SOURCES_PROMPT } from './prompts.ts';
 import type { AllSelectors, Settings } from './types';
+
+/**
+ * Bump whenever DEFAULT_SELECTORS change. A Remote Config `site_selectors` value with a lower `v`
+ * (e.g. an old template still published in the console) is ignored, so it can't undo newer selectors.
+ */
+export const SELECTORS_VERSION = 2;
 
 /** Bundled selector defaults. Overridable from Remote Config key `site_selectors`. */
 export const DEFAULT_SELECTORS: AllSelectors = {
@@ -37,7 +43,8 @@ export const DEFAULTS = {
   classifier_prompt: CLASSIFIER_PROMPT,
   compiler_prompt: COMPILER_PROMPT,
   fixer_prompt: FIXER_PROMPT,
-  site_selectors: JSON.stringify(DEFAULT_SELECTORS),
+  sources_prompt: SOURCES_PROMPT,
+  site_selectors: JSON.stringify({ v: SELECTORS_VERSION, ...DEFAULT_SELECTORS }),
 };
 export type Config = typeof DEFAULTS;
 

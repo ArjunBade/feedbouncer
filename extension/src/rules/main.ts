@@ -81,9 +81,22 @@ function render(): void {
   void renderStats();
 }
 
+/** One quiet line on where the rule's current facts came from; the full reason is on hover. */
+function liveFactsLine(rule: Rule): HTMLElement | null {
+  if (!rule.compiled || rule.searchEntryPointHtml) return null; // Search suggestions below say it already
+  const hosts = [...new Set((rule.sourcePages ?? []).map((u) => new URL(u).hostname.replace(/^www\./, '')))];
+  const text = hosts.length
+    ? `Live facts from ${hosts.join(', ')}.`
+    : rule.grounded === false
+      ? 'Compiled from the model’s own knowledge, without live facts.'
+      : null;
+  return text ? h('p', { class: 'muted', title: rule.groundingNote ?? '' }, text) : null;
+}
+
 function ruleCard(rule: Rule): HTMLElement {
   const text = h('input', { type: 'text', value: rule.text, class: 'grow', maxLength: 200 });
   const keywords = h('input', { type: 'text', value: (rule.compiled?.keywords ?? []).join(', '), class: 'grow', placeholder: 'keywords, comma separated' });
+  const context = h('input', { type: 'text', value: (rule.compiled?.contextWords ?? []).join(', '), class: 'grow', placeholder: 'e.g. leak, ending, cameo' });
   const card = h(
     'div',
     { class: 'card' },
@@ -101,15 +114,20 @@ function ruleCard(rule: Rule): HTMLElement {
     rule.compiled
       ? h('p', {}, rule.compiled.summary || 'Compiled.')
       : h('p', { class: 'warn' }, 'Not compiled yet — add keywords by hand or press Recompile.'),
+    h('label', { class: 'muted hint' }, 'Hide when any of these appear'),
+    h('div', { class: 'row' }, keywords),
+    h('label', { class: 'muted hint' }, 'Hide only when two of these appear together, one of them about the topic'),
+    h('div', { class: 'row' }, context),
     h(
       'div',
       { class: 'row' },
-      keywords,
-      h('button', { onclick: () => void run({ op: 'patchRule', id: rule.id, patch: { keywords: keywords.value.split(',') } }) }, 'Save keywords'),
+      h(
+        'button',
+        { onclick: () => void run({ op: 'patchRule', id: rule.id, patch: { keywords: keywords.value.split(','), contextWords: context.value.split(',') } }) },
+        'Save words',
+      ),
     ),
-    rule.grounded === false
-      ? h('p', { class: 'warn' }, `No live search results. ${rule.groundingNote ?? ''} Recompile later.`.replace('  ', ' '))
-      : null,
+    liveFactsLine(rule),
     rule.compiled?.entities.length ? h('p', { class: 'muted' }, `Also matches: ${rule.compiled.entities.join(' · ')}`) : null,
   );
 

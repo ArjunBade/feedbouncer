@@ -51,7 +51,7 @@ export type Request =
   | { op: 'signIn' | 'signUp'; email: string; password: string }
   | { op: 'signOut' }
   | { op: 'saveRule'; id?: string; text: string }
-  | { op: 'patchRule'; id: string; patch: { enabled?: boolean; type?: RuleType; keywords?: string[] } }
+  | { op: 'patchRule'; id: string; patch: { enabled?: boolean; type?: RuleType; keywords?: string[]; contextWords?: string[] } }
   | { op: 'deleteRule'; id: string }
   | { op: 'setSettings'; settings: Settings }
   | { op: 'recentLog' }

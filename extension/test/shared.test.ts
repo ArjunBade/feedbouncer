@@ -1,4 +1,4 @@
-// Run: npm test   (Node runs TypeScript directly). Same vectors as the Kotlin PrefilterTest.
+// Run: npm test   (Node runs TypeScript directly).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -36,4 +36,33 @@ test('parseCompiled: tolerates code fences, normalises and caps', () => {
   assert.deepEqual(compiled.keywords, ['luffy']);
   assert.equal(compiled.summary, 's');
   assert.throws(() => parseCompiled('sorry, no'));
+});
+
+test('parseCompiled: generic words never hide posts on their own', () => {
+  const { compiled } = parseCompiled(
+    '{"summary":"s","keywords":["avengers doomsday","leak","post credits","Ending"],"entities":["Doctor Doom","Cameo"],"contextWords":["doomsday"]}',
+  );
+  assert.deepEqual(compiled.keywords, ['avengers doomsday']);
+  assert.deepEqual(compiled.entities, ['Doctor Doom']);
+  assert.deepEqual(compiled.contextWords, ['doomsday', 'leak', 'post credits', 'ending', 'cameo']);
+});
+
+test('parseCompiled: returns suggested source pages separately from the rule', () => {
+  const { compiled, sources } = parseCompiled('{"summary":"s","sources":["https://onepiece.fandom.com/wiki/Chapter_1160",3]}');
+  assert.deepEqual(sources, ['https://onepiece.fandom.com/wiki/Chapter_1160']);
+  assert.equal('sources' in compiled, false);
+  assert.deepEqual(parseCompiled('{"summary":"s"}').sources, []);
+});
+
+test('Remote Config template matches the bundled defaults', async () => {
+  const { DEFAULTS } = await import('../src/shared/config.ts');
+  const tpl = JSON.parse(readFileSync(new URL('../../firebase/remoteconfig.template.json', import.meta.url), 'utf8')) as {
+    parameters: Record<string, { defaultValue: { value: string } }>;
+  };
+  for (const [key, def] of Object.entries(DEFAULTS)) {
+    const value = tpl.parameters[key]?.defaultValue.value;
+    assert.ok(value !== undefined, `${key} missing from template`);
+    if (key === 'site_selectors') assert.deepEqual(JSON.parse(value), JSON.parse(String(def)), key);
+    else assert.equal(value, String(def), key);
+  }
 });
